@@ -1,0 +1,51 @@
+name: Test Peglane cask
+
+on:
+  push:
+    branches: [main]
+    paths: ["Casks/**", ".github/workflows/test.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - name: Install, verify and uninstall on Apple silicon
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_ANALYTICS: "1"
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          cask=owayo/peglane/peglane
+          app=/Applications/Peglane.app
+          link=/usr/local/bin/peglane
+          label=com.owayo.peglane.daemon
+          plist="$HOME/Library/LaunchAgents/$label.plist"
+          job="gui/$(id -u)/$label"
+          receipt=com.owayo.peglane.pkg
+
+          brew install --cask "$cask"
+          codesign --verify --deep --strict "$app"
+          for binary in peglane peglane-desktop; do
+            test "$(lipo -archs "$app/Contents/MacOS/$binary")" = arm64
+          done
+          test "$(readlink "$link")" = "$app/Contents/MacOS/peglane"
+          test "$(plutil -extract ProgramArguments.0 raw "$plist")" = "$app/Contents/MacOS/peglane"
+          pkgutil --pkg-info "$receipt"
+          launchctl print "$job" >/dev/null
+          peglane status --json >/dev/null
+
+          brew uninstall --cask "$cask"
+          test ! -e "$app"
+          test ! -L "$link"
+          test ! -e "$link"
+          test ! -e "$plist"
+          if launchctl print "$job" >/dev/null 2>&1 || pkgutil --pkg-info "$receipt" >/dev/null 2>&1; then
+            echo "::error::The LaunchAgent or package receipt was left behind"
+            exit 1
+          fi
