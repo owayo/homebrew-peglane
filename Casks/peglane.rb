@@ -1,6 +1,6 @@
 cask "peglane" do
-  version "26.12.108"
-  sha256 "ac947015313699f73cc786f0ebf2ea2dcd30d7c2f9012ecca94f271470dd8beb"
+  version "26.12.109"
+  sha256 "8bcfab55b61f52c8abb17e03cacdb1d5fca6bb01d7986a03a5ae70b4230c2a50"
 
   url "https://github.com/owayo/peglane/releases/download/v#{version}/peglane-#{version}-macos-arm64.pkg"
   name "Peglane"
